@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {assetRefs} from './assets.mjs';
 import vm from 'node:vm';
 import {validateRealizations} from './render-realizations.mjs';
 
@@ -25,6 +26,7 @@ const unoffered=/(?:\b24\s*(?:h\b|godzin)|całodob\w*|pomoc(?:y|ą)?\s+drogow\w*
 const withoutDisclaimers=value=>value.replace(/Nie\s+(?:świadczymy|oferujemy|działa(?:my)?)\b[^.!?]*(?:[.!?]|$)/giu,'');
 const assertOffer=(value,file)=>assert(!unoffered.test(withoutDisclaimers(value)),`${file}: unoffered roadside, standalone transport or round-the-clock claim`);
 const titles=new Set(),descriptions=new Set();
+const assets=assetRefs(root);
 const documents=new Map();
 for(const url of urls){
   const parsed=new URL(url);
@@ -68,7 +70,10 @@ for(const url of urls){
     assert.equal(text(visible[2]),q.acceptedAnswer.text,`${file}: FAQ answer mismatch`);
   }
   if(html.includes('data-page-type=')){
-    assert(/<script src="\/assets\/site.js[^\"]*" defer><\/script>/.test(html),`${file}: missing shared script`);
+    for(const {href,name} of assets){
+      const tag=name.endsWith('.css')?'<link rel="stylesheet" href="'+href+'">':'<script src="'+href+'" defer></script>';
+      assert.equal(html.split(tag).length,2,file+': stale or missing '+name+' (run node scripts/build-assets.mjs)');
+    }
     assert(html.includes('id="analytics-choice"'),`${file}: missing analytics choice`);
     assert(html.includes('tel:+48517936676'),`${file}: missing company phone`);
   }
@@ -98,7 +103,7 @@ const visited=new Set(),queue=['/'];
 while(queue.length){const current=queue.shift();if(visited.has(current))continue;visited.add(current);for(const next of documents.get(current).destinations)if(!visited.has(next))queue.push(next);}
 for(const p of documents.keys())assert(visited.has(p),`orphan page: ${p}`);
 new vm.Script(read('assets/site.js'));
-for(const file of ['assets/valuation.js','assets/form-config.js'])new vm.Script(read(file));
+for(const file of ['assets/valuation.js','assets/form-config.js','assets/site.min.js','assets/valuation.min.js'])new vm.Script(read(file));
 const formConfig=read('assets/form-config.js');
 const configScope={window:{},URL};
 vm.runInNewContext(formConfig,configScope);

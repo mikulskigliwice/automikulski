@@ -18,6 +18,8 @@ const home=fs.readFileSync(path.join(fixture,'index.html'),'utf8');
 const other=fs.readFileSync(path.join(fixture,'skup-aut-zabrze/index.html'),'utf8');
 const archive=fs.readFileSync(path.join(fixture,'old-index.html'),'utf8');
 const cases=[
+  ['stale CSS in live page','index.html',home.replace('site.min.css?v=', 'site.min.css?v=old-'),'stale or missing site.css'],
+  ['unbuilt JS source','assets/site.js',fs.readFileSync(path.join(fixture,'assets/site.js'),'utf8')+'\n// changed','stale or missing site.js'],
   ['wrong canonical while a normal home link still exists','index.html',home.replace('rel="canonical" href="https://automikulski.pl/"','rel="canonical" href="https://automikulski.pl/wrong/"'),'canonical does not match'],
   ['missing canonical while a normal home link still exists','index.html',home.replace(/<link rel="canonical"[^>]*>/,''),'exactly one canonical'],
   ['duplicate canonical','index.html',home.replace('</head>','<link rel="canonical" href="https://automikulski.pl/"></head>'),'exactly one canonical'],

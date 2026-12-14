@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 const root=path.resolve(import.meta.dirname,'..');
-const script=fs.readFileSync(path.join(root,'assets/site.js'),'utf8');
+const ext=process.argv.includes('--minified')?'.min.js':'.js';
+const script=fs.readFileSync(path.join(root,'assets/site'+ext),'utf8');
 class Element{
   constructor(){this.listeners=new Map();this.hidden=true;this.value='';this.textContent='';this.href='';}
   addEventListener(name,handler){this.listeners.set(name,handler);}
@@ -27,12 +28,15 @@ function page(savedConsent,modern=false,hostname='automikulski.pl'){
     addEventListener:(type,handler)=>events.set(type,handler),
     createElement:()=>new Element(),head:{appendChild:element=>scripts.push(element)}
   };
-  const window={matchMedia:()=>({matches:false,addEventListener(){}})};
+  const opened=[];
+  get('sendMail').href='mailto:automikulski@gmail.com';
+  get('sendSMS').href='sms:+48517936676';
+  const window={location:{assign:url=>opened.push(url)},matchMedia:()=>({matches:false,addEventListener(){}})};
   const localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
   window.document=document;
   const context={document,window,localStorage,location:{hostname},navigator:{clipboard:{writeText:async()=>{}}}};
   vm.createContext(context);
-  if(modern)vm.runInContext(fs.readFileSync(path.join(root,'assets/valuation.js'),'utf8'),context);
+  if(modern)vm.runInContext(fs.readFileSync(path.join(root,'assets/valuation'+ext),'utf8'),context);
   vm.runInContext(script,context);
   const click=href=>{
     const link={getAttribute:()=>href,closest:selector=>selector==='section[id]'?{id:'kontakt'}:null};
@@ -40,7 +44,12 @@ function page(savedConsent,modern=false,hostname='automikulski.pl'){
   };
   const analyticsEvents=()=>Array.from(window.dataLayer??[]).map(v=>Array.from(v)).filter(v=>v[0]==='event');
   const input=(id,value)=>{const target=get(id);target.value=value;target.fire('input',{target});get('leadForm').fire('input',{target});};
-  return {get,click,input,window,scripts,analyticsEvents};
+  const openDraft=id=>{
+    const n=opened.length;
+    get(id).fire('click',{preventDefault(){},stopPropagation(){}});
+    return opened.length>n?new URL(opened.at(-1)):null;
+  };
+  return {get,click,input,window,scripts,analyticsEvents,openDraft,opened};
 }
 const noConsent=page();
 noConsent.click('tel:+48517936676');
@@ -93,25 +102,42 @@ for(const modern of [false,true]){
   const submit=()=>draftPage.get('leadForm').fire('submit',{preventDefault(){}});
   await submit();const once=draftPage.analyticsEvents().length;
   assert.equal(draftPage.get('message-preview').hidden,false);
-  assert(decodeURIComponent(draftPage.get('sendMail').href).includes('OLD-MODEL'));
+  assert.equal(draftPage.opened.length,0,'preparing must not invoke another app');
+  const first=draftPage.openDraft('sendMail');
+  assert.equal(first.protocol,'mailto:');assert.equal(first.pathname,'automikulski@gmail.com');
+  assert(first.searchParams.get('body').includes('OLD-MODEL'));
+  const sms=draftPage.openDraft('sendSMS');
+  assert.equal(sms.protocol,'sms:');assert.equal(sms.pathname,'+48517936676');
+  assert(sms.searchParams.get('body').includes('OLD-MODEL'));
   await submit();assert.equal(draftPage.analyticsEvents().length,once,'identical draft must not inflate analytics');
-  draftPage.input('message-text','MANUALLY EDITED DRAFT');
+  draftPage.input('message-text','Śląsk & auto + opis? #1');
+  assert.equal(draftPage.get('valuation-intro').hidden,false,'instructions for the active form');
   assert.equal(draftPage.get('message-preview').hidden,false,'manual editing must keep the draft available');
-  assert(decodeURIComponent(draftPage.get('sendMail').href).includes('MANUALLY EDITED DRAFT'));
+  for(const id of ['sendMail','sendSMS']){
+    const sent=draftPage.openDraft(id);
+    assert.equal(sent.searchParams.get('body'),'Śląsk & auto + opis? #1');
+    assert(!draftPage.get(id).href.includes('?'),'no customer data in persisted links');
+  }
+  draftPage.input('message-text',' ');
+  assert.equal(draftPage.openDraft('sendMail'),null);
+  draftPage.input('message-text','ą'.repeat(800));
+  assert.equal(draftPage.openDraft('sendSMS'),null,'too-long message needs copy fallback');
+  assert(draftPage.get('form-status').textContent.includes('Skopiuj'));
   draftPage.input('car','NEW-MODEL');
   assert.equal(draftPage.get('message-preview').hidden,true,'stale draft must be hidden after editing car fields');
   assert.equal(draftPage.get('sendMail').href,'mailto:automikulski@gmail.com','stale private data must be removed from the link');
   assert.equal(draftPage.get('message-text').value,'');
+  for(const id of ['sendMail','sendSMS'])assert.equal(draftPage.openDraft(id),null,'must not open stale draft');
   assert(draftPage.get('form-status').textContent.includes('Przygotuj wiadomość ponownie'));
-  await submit();assert(decodeURIComponent(draftPage.get('sendMail').href).includes('NEW-MODEL'));
-  assert(!decodeURIComponent(draftPage.get('sendMail').href).includes('OLD-MODEL'));
+  await submit();assert(draftPage.openDraft('sendMail').searchParams.get('body').includes('NEW-MODEL'));
+  assert(!draftPage.openDraft('sendMail').searchParams.get('body').includes('OLD-MODEL'));
   assert.equal(draftPage.analyticsEvents().length,once+1,'changed draft is a new preparation, not a received lead');
   draftPage.get('serviceRequest').value='demontaz';draftPage.get('leadForm').fire('change',{target:draftPage.get('serviceRequest')});
   assert.equal(draftPage.get('message-preview').hidden,true,'select change must invalidate the old service too');
   await submit();assert(draftPage.get('message-text').value.includes('stacji demontażu'));
   draftPage.input('yearOfCar','1800');const beforeYear=draftPage.analyticsEvents().length;
   await submit();assert.equal(draftPage.analyticsEvents().length,beforeYear,'invalid year must not prepare a draft in either module');
-  assert.equal(draftPage.get('yearOfCar').focused,true);draftPage.input('yearOfCar','2008');
+  assert.equal(draftPage.get('yearOfCar').focused,true);assert.equal(draftPage.get('vehicle-extra').open,true);draftPage.input('yearOfCar','2008');
   draftPage.input('website','spam.example');const beforeSpam=draftPage.analyticsEvents().length;
   await submit();assert.equal(draftPage.analyticsEvents().length,beforeSpam,'honeypot must also stop the fallback');
 }

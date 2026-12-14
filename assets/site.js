@@ -8,13 +8,53 @@
     closeMenu();
     narrow.addEventListener('change',closeMenu);
     menu.addEventListener('click',()=>{nav.hidden=!nav.hidden;menu.setAttribute('aria-expanded',String(!nav.hidden));});
+    // Keep focus order native: toggle, menu links, phone. Close on focus leaving the menu.
+    const closeOutside=event=>{
+      if(narrow.matches&&!nav.hidden&&!nav.contains(event.target)&&!menu.contains(event.target))closeMenu();
+    };
+    document.addEventListener('focusin',closeOutside);
+    document.addEventListener('pointerdown',closeOutside);
     nav.addEventListener('click',event=>{if(event.target.closest('a')&&narrow.matches)closeMenu();});
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&narrow.matches&&!nav.hidden){closeMenu();menu.focus();}});
     document.getElementById('year').textContent=new Date().getFullYear();
+    // Compose only on the explicit click. Analytics and HTML links never get the
+    // body, even if a customer edits it while the preview is open.
+    const preview=document.getElementById('message-preview');
+    const bodyField=document.getElementById('message-text');
+    const draftStatus=document.getElementById('form-status');
+    for(const [id,prefix] of [
+      ['sendSMS','sms:+48517936676?body='],
+      ['sendMail','mailto:automikulski@gmail.com?subject='+encodeURIComponent('Zgłoszenie auta — Auto Mikulski')+'&body=']
+    ]){
+      const link=document.getElementById(id);
+      link.addEventListener('click',event=>{
+        event.preventDefault();
+        const text=bodyField.value.trim();
+        if(preview.hidden){event.stopPropagation();return;}
+        if(!text){
+          event.stopPropagation();
+          draftStatus.textContent='Wpisz treść wiadomości lub przygotuj ją ponownie.';
+          bodyField.focus();return;
+        }
+        const body=id==='sendMail'?text.replace(/\r?\n/g,'\r\n'):text;
+        const url=prefix+encodeURIComponent(body.toWellFormed?.()??body);
+        if(url.length>1900){
+          event.stopPropagation();
+          bodyField.focus();bodyField.select();
+          draftStatus.textContent='Tekst jest za długi dla linku. Skopiuj go i wklej do SMS-a lub e-maila. Dane kontaktowe znajdziesz poniżej.';
+          return;
+        }
+        window.location.assign(url);
+      });
+    }
+    const extraFields=document.getElementById('vehicle-extra');
+    document.getElementById('leadForm').addEventListener('invalid',event=>{
+      if(extraFields.contains(event.target))extraFields.open=true;
+    },true);
     if(window.AutoMikulskiValuation){
       window.AutoMikulskiValuation.init({trackEvent});
     }else{
-    // Build a local email draft. This page has no form submission endpoint.
+    // Build a local draft if the valuation module is missing. This page has no form submission endpoint.
     const form=document.getElementById('leadForm');
     const phone=document.getElementById('phone');
     const city=document.getElementById('city');
@@ -22,41 +62,44 @@
     const condition=document.getElementById('condition');
     const message=document.getElementById('message-text');
     const status=document.getElementById('form-status');
-    const mail=document.getElementById('sendMail');
     let lastPreparedDraft='';
     function invalidateDraft(event){
       if(event.target===message||document.getElementById('message-preview').hidden)return;
-      document.getElementById('message-preview').hidden=true;message.value='';mail.href='mailto:automikulski@gmail.com';
+      document.getElementById('message-preview').hidden=true;message.value='';
       status.textContent='Dane samochodu zostały zmienione. Przygotuj wiadomość ponownie, aby zawierała aktualne informacje.';
     }
     form.addEventListener('input',invalidateDraft);
     form.addEventListener('change',invalidateDraft);
     function validatePhone(){const value=phone.value.trim();const digits=value.replace(/\D/g,'');phone.setCustomValidity(digits.length>=7&&digits.length<=15&&/^[+\d\s().-]+$/.test(value)?'':'Podaj poprawny numer telefonu, np. 500 600 700.');}
     phone.addEventListener('input',validatePhone);
-    function updateMail(){mail.href='mailto:automikulski@gmail.com?subject='+encodeURIComponent('Wycena auta — Auto Mikulski')+'&body='+encodeURIComponent(message.value);}
     form.addEventListener('submit',event=>{
       event.preventDefault();
       if(document.getElementById('website')?.value.trim()){status.textContent='Nie można przygotować tego zgłoszenia. Zadzwoń: 517 936 676.';return;}
       validatePhone();if(!form.reportValidity())return;
       const brand=document.getElementById('brand'),year=document.getElementById('yearOfCar')?.value.trim()||'';
       if(!city.value.trim()||!brand?.value.trim()||!car.value.trim()){status.textContent='Podaj miasto odbioru, markę i model auta.';(!city.value.trim()?city:!brand?.value.trim()?brand:car)?.focus();return;}
-      if(year&&(!/^\d{4}$/.test(year)||Number(year)<1886||Number(year)>new Date().getFullYear()+1)){status.textContent='Sprawdź rok produkcji lub pozostaw to pole puste.';document.getElementById('yearOfCar').focus();return;}
+      if(year&&(!/^\d{4}$/.test(year)||Number(year)<1886||Number(year)>new Date().getFullYear()+1)){status.textContent='Sprawdź rok produkcji lub pozostaw to pole puste.';extraFields.open=true;document.getElementById('yearOfCar').focus();return;}
       const service=document.getElementById('serviceRequest')?.value||'skup';
       if(!['skup','demontaz'].includes(service)){status.textContent='Wybierz skup auta lub organizację przekazania do stacji.';return;}
-      const topic=service==='demontaz'?'organizację przekazania auta do uprawnionej stacji demontażu':'wycenę i skup auta';
-      message.value='Dzień dobry, proszę o '+topic+'.\n\nOsoba kontaktowa: '+(document.getElementById('contactName')?.value.trim()||'Do ustalenia')+'\nMiasto odbioru: '+city.value.trim()+'\nSamochód: '+(brand.value.trim()+' '+car.value.trim()+' '+year).trim()+'\nTelefon kontaktowy: '+phone.value.trim()+'\nStan: '+(document.getElementById('carState')?.value||'Do omówienia')+'\nStan i uszkodzenia: '+(condition.value.trim()||'Do omówienia')+'\n\nProszę o omówienie dokumentów i warunków odbioru.';
-      updateMail();document.getElementById('message-preview').hidden=false;
-      status.textContent='Wiadomość jest gotowa, ale jeszcze niewysłana. Otwórz pocztę lub skopiuj tekst.';
+      const contact=document.getElementById('contactName')?.value.trim();
+      message.value=[
+        service==='demontaz'?'Proszę o przekazanie auta do uprawnionej stacji demontażu.':'Proszę o wycenę auta.',
+        [brand.value.trim(),car.value.trim(),year].filter(Boolean).join(' ')+', '+city.value.trim()+'.',
+        document.getElementById('carState')?.value,condition.value.trim(),
+        'Kontakt: '+[contact,phone.value.trim()].filter(Boolean).join(', ')
+      ].filter(Boolean).join('\n');
+      preview.hidden=false;
+      status.textContent='Wiadomość jest gotowa, ale jeszcze niewysłana. Wybierz SMS lub e-mail.';
       if(message.value!==lastPreparedDraft){trackEvent('valuation_draft');lastPreparedDraft=message.value;}
-      message.focus();
+      preview.focus();
     });
-    message.addEventListener('input',updateMail);
     document.getElementById('copy-message').addEventListener('click',async()=>{
       try{await navigator.clipboard.writeText(message.value);status.textContent='Skopiowano. Wklej tekst do e-maila lub SMS-a i wyślij wiadomość.';}
       catch{message.focus();message.select();status.textContent='Zaznaczono tekst. Skopiuj go ręcznie, wklej do wiadomości i wyślij.';}
     });
     form.hidden=false;
     }
+    document.getElementById('valuation-intro').hidden=false;
     // Preserve the existing GA property, opt-in only; never send form values.
     const gaId='G-2TNQWT3SF9';
     const consentKey='automikulski-analytics-v1';
