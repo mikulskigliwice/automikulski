@@ -55,5 +55,5 @@ for(const url of urls){
     assert(s.includes('class="local-cassation"'),url+': missing useful local explanation');
   }
 }
-assert.equal(cityCount,13);assert.equal(dualHeroes,14);
-console.log('Passed: supported intent selection, bubbling change, preserved same-intent draft and safe missing form; two navigation paths on 20 URLs, equal CTA styles, 14 dual-service heroes and 13 visible local service descriptions.');
+assert.equal(cityCount,16);assert.equal(dualHeroes,17);
+console.log(`Passed: supported intent selection, bubbling change, preserved same-intent draft and safe missing form; two navigation paths on ${urls.length} URLs, equal CTA styles, ${dualHeroes} dual-service heroes and ${cityCount} visible local service descriptions.`);
