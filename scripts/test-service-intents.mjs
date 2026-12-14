@@ -27,6 +27,17 @@ for(const url of urls){
   const intents=[...s.matchAll(/data-valuation-service="([^"]+)"/g)].map(m=>m[1]);
   assert(intents.includes('skup')&&intents.includes('demontaz'),url+': both choices must be visible');
   assert(intents.every(i=>['skup','demontaz'].includes(i)),url+': unsupported choice');
+  const intentByPage={
+    '/skup-aut-do-zlomowania-gliwice/':'demontaz',
+    '/skup-aut-uszkodzonych-gliwice/':'skup'
+  };
+  const expected=intentByPage[new URL(url).pathname];
+  if(expected){
+    const beforeContact=s.split('<section class="section contact"')[0];
+    const contextual=[...beforeContact.matchAll(/<a [^>]*href="#wycena"[^>]*>/g)];
+    assert(contextual.length>=2,url+': missing quote shortcuts');
+    for(const [a] of contextual)assert(a.includes('data-valuation-service="'+expected+'"'),url+': shortcut must select the service described on the page');
+  }
   const group=s.match(/<div class="intent-actions"[^>]*>([\s\S]*?)<\/div>/)?.[1]||'';
   assert.equal((group.match(/class="btn btn-outline"/g)||[]).length,2,url+': choices must use the same presentation');
   if(url==='https://automikulski.pl/'||s.includes('data-page-type="city"')){
