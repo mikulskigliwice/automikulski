@@ -17,7 +17,12 @@ const clean=validate();assert.equal(clean.status,0,clean.stderr||clean.stdout);
 const home=fs.readFileSync(path.join(fixture,'index.html'),'utf8');
 const other=fs.readFileSync(path.join(fixture,'skup-aut-zabrze/index.html'),'utf8');
 const archive=fs.readFileSync(path.join(fixture,'old-index.html'),'utf8');
+const cityFile='skup-aut-sosnicowice/index.html';
+const city=fs.readFileSync(path.join(fixture,cityFile),'utf8');
 const cases=[
+  ['incorrect form city',cityFile,city.replace('name="city" value="Sośnicowice"','name="city" value="Gliwice"'),'wrong city in form'],
+  ['copied service area',cityFile,city.replace('"areaServed":{"@type":"City","name":"Sośnicowice"}','"areaServed":{"@type":"City","name":"Gliwice"}'),'wrong service area'],
+  ['missing city in navigation','index.html',home.replace('href="/skup-aut-rybnik/"','href="/"'),'city links do not match'],
   ['stale CSS in live page','index.html',home.replace('site.min.css?v=', 'site.min.css?v=old-'),'stale or missing site.css'],
   ['unbuilt JS source','assets/site.js',fs.readFileSync(path.join(fixture,'assets/site.js'),'utf8')+'\n// changed','stale or missing site.js'],
   ['wrong canonical while a normal home link still exists','index.html',home.replace('rel="canonical" href="https://automikulski.pl/"','rel="canonical" href="https://automikulski.pl/wrong/"'),'canonical does not match'],

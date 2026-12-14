@@ -21,7 +21,12 @@ const singleMeta=(html,key,file)=>{
 };
 const urls=[...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
 assert.equal(new Set(urls).size,urls.length,'duplicate sitemap entries');
-assert.equal(urls.length,20,'expected the 20 retained sitemap URLs');
+assert.equal(urls.length,23,'expected 23 sitemap URLs');
+const cityPaths=new Set(['/']);
+for(const place of ['sosnicowice','kedzierzyn-kozle','rybnik']){
+  const url=origin+'/skup-aut-'+place+'/';
+  assert(urls.includes(url)&&read('llms.txt').includes('('+url+')'),`missing local URL: ${url}`);
+}
 const unoffered=/(?:\b24\s*(?:h\b|godzin)|całodob\w*|pomoc(?:y|ą)?\s+drogow\w*|wynaj\w*\s+lawet\w*|transport\w*\s+(?:samochod\w*\s+)?na\s+zlecenie|(?:wyłącznie|samego)\s+(?:transport\w*|przewoz\w*))/iu;
 const withoutDisclaimers=value=>value.replace(/Nie\s+(?:świadczymy|oferujemy|działa(?:my)?)\b[^.!?]*(?:[.!?]|$)/giu,'');
 const assertOffer=(value,file)=>assert(!unoffered.test(withoutDisclaimers(value)),`${file}: unoffered roadside, standalone transport or round-the-clock claim`);
@@ -62,6 +67,19 @@ for(const url of urls){
   const entities=json.flatMap(j=>j['@graph']||[j]);
   for(const entity of entities.filter(e=>['Service','LocalBusiness'].includes(e['@type'])))assertOffer([entity.name,entity.description,entity.serviceType,entity.potentialAction?.name].filter(Boolean).join('. '),file);
   for(const webpage of entities.filter(e=>e['@type']==='WebPage'))assert.equal(webpage.url,url,`${file}: WebPage.url does not match canonical`);
+  const body=tags(html,'body')[0];
+  if(body['data-page-type']==='city'){
+    cityPaths.add(pathname);
+    const city=body['data-page-city'];
+    assert(city,`${file}: missing city`);
+    assert.equal(tags(html,'input').find(i=>i.id==='city')?.value,city,`${file}: wrong city in form`);
+    const services=entities.filter(e=>e['@type']==='Service');
+    assert.equal(services.length,2,`${file}: expected both local services`);
+    for(const service of services){
+      assert.deepEqual(service.areaServed,{'@type':'City',name:city},`${file}: wrong service area`);
+      assert.equal(service.provider?.['@id'],origin+'/#localbusiness',`${file}: wrong provider`);
+    }
+  }
   const faqs=entities.filter(e=>e['@type']==='FAQPage').flatMap(e=>e.mainEntity);
   assert.equal(faqs.length,(html.match(/<details class="faq-item">/g)||[]).length,`${file}: visible FAQ count differs from JSON-LD`);
   for(const q of faqs){
@@ -85,6 +103,13 @@ for(const url of urls){
   documents.set(pathname,{html,ids:new Set(ids),destinations:new Set()});
 }
 for(const [pathname,doc] of documents){
+  if(cityPaths.has(pathname)||doc.html.includes('data-page-type="service"')){
+    const grid=doc.html.match(/<div class="city-grid"[^>]*>([\s\S]*?)<\/div>/)?.[1]||'';
+    const links=tags(grid,'a').filter(a=>a.href!=='#kontakt');
+    assert.deepEqual(links.map(a=>a.href).sort(),[...cityPaths].sort(),`${pathname}: city links do not match sitemap`);
+    const current=links.filter(a=>a['aria-current']==='page').map(a=>a.href);
+    assert.deepEqual(current,cityPaths.has(pathname)?[pathname]:[],`${pathname}: wrong city highlighted`);
+  }
   const refs=[...doc.html.matchAll(/<(?:a|link|script|img|source)\b[^>]*(?:href|src)="([^"]+)"/g)].map(m=>m[1]);
   for(const tag of [...tags(doc.html,'source'),...tags(doc.html,'img')])if(tag.srcset)refs.push(...tag.srcset.split(',').map(v=>v.trim().split(/\s+/)[0]));
   for(const ref of refs){
