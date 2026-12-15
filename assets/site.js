@@ -86,6 +86,7 @@
         service==='demontaz'?'Proszę o przekazanie auta do uprawnionej stacji demontażu.':'Proszę o wycenę auta.',
         [brand.value.trim(),car.value.trim(),year].filter(Boolean).join(' ')+', '+city.value.trim()+'.',
         document.getElementById('carState')?.value,condition.value.trim(),
+        document.getElementById('lead-source')?.value?'Źródło: '+document.getElementById('lead-source').value:'',
         'Kontakt: '+[contact,phone.value.trim()].filter(Boolean).join(', ')
       ].filter(Boolean).join('\n');
       preview.hidden=false;
@@ -113,7 +114,7 @@
     document.addEventListener('click',event=>{
       const link=event.target.closest('a[href]');if(!link)return;
       const href=link.getAttribute('href')||'';
-      const eventName=href.startsWith('tel:')?'phone_click':href.startsWith('sms:')?'sms_click':href.startsWith('mailto:')?'email_click':null;
+      const eventName=href.startsWith('tel:')?'phone_click':href.startsWith('sms:')?'sms_click':href.startsWith('mailto:')?'email_click':href.startsWith('https://wa.me/48517936676?')?'whatsapp_click':null;
       if(!eventName)return;
       const section=link.closest('section[id]');
       const location=section?section.id:link.closest('header')?'header':link.closest('footer')?'footer':link.closest('.mobile-actions')?'mobile_bar':'content';

@@ -43,7 +43,7 @@ git diff --check
 
 ## Wyświetlanie
 
-Najświeższe zgłoszenia dopisuj na początku listy. Strona główna pokazuje do sześciu kart. Strona miasta zachowuje wszystkie lokalne wpisy, aby linki z wcześniejszych postów nadal działały. Jeśli w szablonie jest para znaczników `featured-realization:start/end`, pierwszy wpis pojawia się osobno. Pozostałe trafiają do sekcji `realizations:start/end`. Podstrony bez wyróżnienia pokazują wszystkie swoje karty w galerii.
+Najświeższe zgłoszenia dopisuj na początku listy. Strona główna pokazuje jedną kartę. W /realizacje/ są wszystkie zatwierdzone zakupy. Strona miasta zachowuje wszystkie lokalne wpisy, aby linki z wcześniejszych postów nadal działały. Jeśli w szablonie jest para znaczników `featured-realization:start/end`, pierwszy wpis pojawia się osobno. Pozostałe trafiają do sekcji `realizations:start/end`. Podstrony bez wyróżnienia pokazują wszystkie swoje karty w galerii.
 
 Link z wizytówki prowadzi do kotwicy `#realizacja-<id>` na stronie miasta. Nie zmieniaj identyfikatora po publikacji. Parametry UTM umieść przed kotwicą. Do mapy witryny wpisuj wyłącznie adresy kanoniczne i aktualizuj `lastmod` tylko na zmienionych stronach.
 

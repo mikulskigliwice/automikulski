@@ -8,7 +8,9 @@
   }
   function canSend(config={}){
     const notice=config.privacyNoticeUrl||'';
-    return config.enabled===true&&config.provider==='formspree'&&validEndpoint(config.endpoint)&&config.privacyNoticeApproved===true&&/^\/(?!\/)[a-zA-Z0-9/_-]+\/$/.test(notice);
+    const formspree=config.provider==='formspree'&&validEndpoint(config.endpoint);
+    const google=config.provider==='googleAppsScript'&&/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]{20,}\/exec$/.test(config.endpoint||'');
+    return config.enabled===true&&(formspree||google)&&config.privacyNoticeApproved===true&&/^\/(?!\/)[a-zA-Z0-9/_-]+\/$/.test(notice);
   }
   function validateFiles(files=[]){
     if(files.length>limits.files)return 'Dodaj maksymalnie 5 zdjęć.';
@@ -38,14 +40,38 @@
     return [
       services[data.service]+'.',
       [data.brand,data.model,data.year].filter(Boolean).join(' ')+', '+data.city+'.',
-      data.state, data.condition, 'Kontakt: '+[data.contact,data.phone].filter(Boolean).join(', ')
+      data.state, data.condition, data.source?'Źródło: '+data.source:'', 'Kontakt: '+[data.contact,data.phone].filter(Boolean).join(', ')
     ].filter(Boolean).join('\n');
+  }
+  // The receiving web app only accepts images, with no user-specified recipient.
+  function readPhoto(file){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onerror=()=>reject(new Error('Nie udało się odczytać zdjęcia. Wybierz inny plik.'));
+      reader.onload=()=>resolve({type:file.type,content:reader.result.split(',')[1]});
+      reader.readAsDataURL(file);
+    });
+  }
+  async function sendToGoogle(data,files,config,fetchImpl,signal){
+    const requestId=global.crypto.randomUUID();
+    const photos=await Promise.all(files.map(readPhoto));
+    const sent={requestId,photos};
+    for(const key of ['contact','phone','city','brand','model','year','state','service','condition','source','website'])sent[key]=data[key]||'';
+    const failure='Brak potwierdzenia odbioru. Zadzwoń pod numer 517 936 676 lub skorzystaj z WhatsAppa.';
+    try{
+      const response=await fetchImpl(config.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(sent),signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow'});
+      if(!response.ok)throw new Error(failure);
+      const ack=await response.json();
+      if(ack?.accepted!==true||ack.requestId!==requestId)throw new Error(failure);
+      return {accepted:true};
+    }catch(error){if(error.name==='AbortError')throw error;throw new Error(failure);}
   }
   async function sendSubmission(data,files,config,{fetchImpl=global.fetch,signal}={}){
     if(!canSend(config))throw new Error('Wysyłanie formularza nie zostało uruchomione. Zadzwoń lub przygotuj wiadomość e-mail.');
     const error=validatePayload(data,files);if(error)throw new Error(error);
+    if(config.provider==='googleAppsScript')return sendToGoogle(data,files,config,fetchImpl,signal);
     const payload=new FormData();
-    for(const key of ['contact','phone','city','brand','model','year','state','service','condition'])payload.append(key,data[key]||'');
+    for(const key of ['contact','phone','city','brand','model','year','state','service','condition','source'])payload.append(key,data[key]||'');
     payload.append('_subject','Zgłoszenie auta — Auto Mikulski');
     payload.append('_gotcha',data.website||'');
     for(const file of files)payload.append('photos',file,file.name);
@@ -66,7 +92,7 @@
     const submit=get('valuation-submit'),status=get('form-status'),message=get('message-text'),photos=get('photos');
     let pending=false,accepted=false,lastPreparedDraft='';
     const value=id=>get(id)?.value.trim()||'';
-    const collect=()=>({contact:value('contactName'),phone:value('phone'),city:value('city'),brand:value('brand'),model:value('car'),year:value('yearOfCar'),state:value('carState'),service:value('serviceRequest')||'skup',condition:value('condition')});
+    const collect=()=>({contact:value('contactName'),phone:value('phone'),city:value('city'),brand:value('brand'),model:value('car'),year:value('yearOfCar'),state:value('carState'),service:value('serviceRequest')||'skup',condition:value('condition'),source:value('lead-source')});
     const files=()=>Array.from(photos?.files||[]);
     get('phone').addEventListener('input',()=>get('phone').setCustomValidity(validPhone(value('phone'))?'':'Podaj poprawny numer telefonu.'));
     get('photo-fields').hidden=!(live||photoPreview);
@@ -103,7 +129,7 @@
         get('message-preview').focus();return;
       }
       pending=true;submit.disabled=true;submit.textContent='Wysyłanie…';status.textContent='Przesyłamy zgłoszenie. Poczekaj na potwierdzenie.';form.setAttribute('aria-busy','true');
-      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),config.provider==='googleAppsScript'?65000:20000);
       try{
         await sendSubmission(data,selected,config,{signal:controller.signal});accepted=true;
         status.textContent='Zgłoszenie zostało przyjęte. W pilnej sprawie odbioru zadzwoń: 517 936 676.';submit.textContent='Zgłoszenie przyjęte';
