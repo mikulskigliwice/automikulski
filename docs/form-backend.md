@@ -1,3 +1,14 @@
+# Wycena auta ze zdjęciami
+## Aktualizacja z 15 grudnia 2026 r.
+
+Formularz korzysta z publicznego adresu Google Apps Script. Prywatny skrypt przyjmuje wyłącznie zgłoszenia z ograniczoną liczbą zdjęć i sam wybiera stałego odbiorcę. Test wewnętrzny dotarł do firmy. Strona uznaje odpowiedź za poprawną tylko wtedy, gdy zawiera potwierdzenie i identyfikator zgodny z wysłanym. Timeout po 65 sekundach nie wyklucza przyjęcia zgłoszenia. Klient może zadzwonić lub skorzystać z WhatsAppa.
+
+Właściciel ręcznie usuwa wiadomości i załączniki dotyczące niezakończonych zakupem rozmów z obu kont, również z kosza, do 30 dni od zakończenia rozmów. Wyjątki opisuje [informacja dla klienta](/prywatnosc-wyceny/). Do repozytorium i analityki nie wpisujemy treści zgłoszeń.
+
+Aby przywrócić lokalne przygotowanie wiadomości, ustaw `enabled: false` w `assets/form-config.js`, uruchom `node scripts/build-assets.mjs`, sprawdź stronę i opublikuj zmiany. W razie nadużyć wyłącz też wdrożenie aplikacji internetowej w Google. Samo ukrycie formularza nie zamknie adresu usługi.
+
+## Archiwum z listopada 2026 r.
+
 # Formularz wyceny — kod roboczy i uruchomienie
 
 > Aktualny przegląd 13.11.2026: backend nadal jest wyłączony. Bieżące poprawki i ograniczenia opisuje [audyt kontaktu i czytelności dla wyszukiwarek](audyt-konwersja-ai-2026-11-13.md). Poniższe historyczne ceny i opisy wcześniejszych testów nie są aktualną ofertą dostawcy ani dowodem działania konta.

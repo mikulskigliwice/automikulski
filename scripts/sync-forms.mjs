@@ -18,4 +18,4 @@ for(const url of urls){
   const output=source.replace(/<!-- valuation:start -->[\s\S]*?<!-- valuation:end -->/,'<!-- valuation:start -->'+form+'<!-- valuation:end -->');
   if(output!==source)fs.writeFileSync(file,output);count++;
 }
-console.log('Synchronized valuation form on '+count+' pages. Backend configuration was not enabled.');
+console.log('Synchronized valuation form on '+count+' pages. Backend configuration left unchanged.');
