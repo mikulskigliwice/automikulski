@@ -211,7 +211,7 @@ footer .offer-links{color:white;border-top:1px solid #ffffff36;margin-top:24px;p
 .review-band .wrap>div+div{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
 @media(max-width:850px){
 .offer-pair,.review-band .wrap,.offer-points ol{grid-template-columns:1fr}
-.offer-intro .hero-actions .btn{flex:1 1 176px}
+.offer-intro .hero-actions .btn{flex:0 1 auto;min-height:48px}
 .offer-points ol{gap:20px}
 .offer-links{display:grid;grid-template-columns:1fr;gap:2px}
 .offer-links a{padding:11px 0}
