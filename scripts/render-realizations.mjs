@@ -60,7 +60,7 @@ function card(item,detailUrl,featured){
 
 export function renderRealizations(items,city='',routes=new Map(),mode='gallery'){
   // Keep old local anchors reachable even after the case leaves the home page.
-  const selected=city?items.filter(i=>i.city===city):items.slice(0,6);
+  const selected=city?items.filter(i=>i.city===city):items;
   const featured=mode==='featured';
   const visible=featured?selected.slice(0,1):mode==='older'?selected.slice(1):selected;
   if(!visible.length)return '';
@@ -83,14 +83,16 @@ export function buildRealizations(root){
     if(!source.includes('<!-- realizations:start -->'))continue;
     const city=source.includes('data-page-type="city"')?source.match(/data-page-city="([^"]+)"/)?.[1]:'';
     if(city)routes.set(city,pathname);
-    pages.push({file,source,city});
+    pages.push({file,source,city,home:pathname==='/',collection:source.includes('data-page-type="gallery"')});
   }
   const version=items.length?createHash('sha256').update(fs.readFileSync(path.join(root,'assets/realizations.css'))).digest('hex').slice(0,12):'';
   const css='<link rel="stylesheet" href="/assets/realizations.css?v='+version+'">';
-  for(const {file,source,city} of pages){
+  for(const {file,source,city,home,collection} of pages){
     const split=source.includes('<!-- featured-realization:start -->');
     const first=split?renderRealizations(items,city,routes,'featured'):'';
-    const gallery=renderRealizations(items,city,routes,split?'older':'gallery');
+    const gallery=home?'':collection
+      ? items.map(item=>renderRealizations([item],'',routes,'featured').replace(' id="realizacje"','')).join('')
+      : renderRealizations(items,city,routes,split?'older':'gallery');
     const output=source
       .replace(/<!-- featured-realization:start -->[\s\S]*?<!-- featured-realization:end -->/,()=> '<!-- featured-realization:start -->'+first+'<!-- featured-realization:end -->')
       .replace(/<!-- realizations:start -->[\s\S]*?<!-- realizations:end -->/,()=> '<!-- realizations:start -->'+gallery+'<!-- realizations:end -->')

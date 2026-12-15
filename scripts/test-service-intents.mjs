@@ -45,4 +45,4 @@ for(const url of urls){
   }
 }
 assert.equal(cityCount,13);assert.equal(dualHeroes,14);
-console.log('Passed: supported intent selection, bubbling change, preserved same-intent draft and safe missing form; two navigation paths on 20 URLs, equal CTA styles, 14 dual-service heroes and 13 visible local service descriptions.');
+console.log('Passed: supported intent selection, bubbling change, preserved same-intent draft and safe missing form; two navigation paths on 24 URLs, equal CTA styles, 14 dual-service heroes and 13 visible local service descriptions.');

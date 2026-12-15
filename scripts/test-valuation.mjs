@@ -25,3 +25,23 @@ await assert.rejects(api.sendSubmission({...data,service:'transport'},[],config,
 await assert.rejects(api.sendSubmission(data,[],config,{fetchImpl:async()=>{throw new Error('network offline');}}));
 assert(api.draft(data).includes('TEST'));assert(!api.draft(data).includes('Zgłoszenie przyjęte'));
 console.log('Passed: disabled backend never sends; approved services; endpoint and privacy gates; fields and photos; documented HTTP acceptance without JSON-ok dependency; HTTP and network failures. Only mocked network was used; no real account was tested.');
+
+const app={...config,provider:'googleAppsScript',endpoint:'https://script.google.com/macros/s/TEST-1234567890-1234567890/exec'};
+assert(api.canSend(app));
+assert(!api.canSend({...app,privacyNoticeApproved:false}));
+assert(!api.canSend({...app,endpoint:app.endpoint.replace('.com/','.com.example/')}));
+assert(!api.canSend({...app,endpoint:app.endpoint+'?to=test'}));
+assert(api.draft({...data,source:'OLX'}).includes('Źródło: OLX'));
+const sendMock=async (url,opt)=>{
+  const sent=JSON.parse(opt.body);
+  assert.equal(sent.source,'OLX');
+  assert.equal(opt.credentials,'omit');
+  assert.equal(opt.method,'POST');
+  assert.equal(url,app.endpoint);
+  return {ok:true,json:async()=>({accepted:true,requestId:sent.requestId})};
+};
+assert.deepEqual(await api.sendSubmission({...data,source:'OLX'},[],app,{fetchImpl:sendMock}),{accepted:true});
+for(const ack of [{accepted:false},{accepted:true,requestId:'old'},{}]){
+  await assert.rejects(api.sendSubmission(data,[],app,{fetchImpl:async()=>({ok:true,json:async()=>ack})}),/Brak potwierdzenia/);
+}
+console.log('Passed: Google adapter only accepts a matching receipt. Test data stayed local.');

@@ -11,7 +11,10 @@ for(const url of urls){
   const type=source.match(/data-page-type="([^"]+)"/)?.[1],city=type==='city'?source.match(/data-page-city="([^"]+)"/)?.[1]||'':'';
   const service=new URL(url).pathname==='/skup-aut-do-zlomowania-gliwice/'?'demontaz':'skup';
   const values={CITY_VALUE:escape(city),FORM_HEADING:service==='demontaz'?'Zgłoś auto do złomowania.':'Skup czy złomowanie?',CONDITION_PLACEHOLDER:'Czy odpala? Co jest uszkodzone? Gdzie stoi samochód?',SELECT_SKUP:service==='skup'?'selected':'',SELECT_DEMONTAZ:service==='demontaz'?'selected':''};
-  const form=template.replace(/\{\{([A-Z_]+)\}\}/g,(_,key)=>{if(!(key in values))throw new Error('Unknown form token '+key);return values[key];});
+  const defaults={'/skup-aut-z-uszkodzonym-silnikiem/':'Awaria silnika','/skup-aut-z-uszkodzona-skrzynia-biegow/':'Awaria skrzyni biegów','/skup-aut-bez-waznego-przegladu/':'Bez ważnego badania technicznego'};
+  const preset=defaults[new URL(url).pathname];
+  const html=preset?template.replace('<option>'+preset+'</option>','<option selected>'+preset+'</option>'):template;
+  const form=html.replace(/\{\{([A-Z_]+)\}\}/g,(_,key)=>{if(!(key in values))throw new Error('Unknown form token '+key);return values[key];});
   const output=source.replace(/<!-- valuation:start -->[\s\S]*?<!-- valuation:end -->/,'<!-- valuation:start -->'+form+'<!-- valuation:end -->');
   if(output!==source)fs.writeFileSync(file,output);count++;
 }

@@ -21,7 +21,7 @@ const singleMeta=(html,key,file)=>{
 };
 const urls=[...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
 assert.equal(new Set(urls).size,urls.length,'duplicate sitemap entries');
-assert.equal(urls.length,20,'expected the 20 retained sitemap URLs');
+assert.equal(urls.length,24,'expected 24 sitemap URLs including the gallery and three services');
 const unoffered=/(?:\b24\s*(?:h\b|godzin)|całodob\w*|pomoc(?:y|ą)?\s+drogow\w*|wynaj\w*\s+lawet\w*|transport\w*\s+(?:samochod\w*\s+)?na\s+zlecenie|(?:wyłącznie|samego)\s+(?:transport\w*|przewoz\w*))/iu;
 const withoutDisclaimers=value=>value.replace(/Nie\s+(?:świadczymy|oferujemy|działa(?:my)?)\b[^.!?]*(?:[.!?]|$)/giu,'');
 const assertOffer=(value,file)=>assert(!unoffered.test(withoutDisclaimers(value)),`${file}: unoffered roadside, standalone transport or round-the-clock claim`);
