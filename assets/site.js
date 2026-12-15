@@ -52,7 +52,24 @@
       if(extraFields.contains(event.target))extraFields.open=true;
     },true);
     if(window.AutoMikulskiValuation){
-      window.AutoMikulskiValuation.init({trackEvent});
+      let viaBanner=false;
+      document.addEventListener('am:banner-view',()=>trackEvent('banner_view'));
+      document.addEventListener('click',event=>{
+        if(!document.getElementById('offer')?.contains?.(event.target))return;
+        const link=event.target.closest('a[href]');
+        if(!link)return;
+        if(link.getAttribute('href')==='#wycena'){
+          viaBanner=consent==='granted';
+          trackEvent('banner_valuation_click');
+        }else trackEvent('banner_whatsapp_click');
+      });
+      window.AutoMikulskiValuation.init({trackEvent(name,params){
+        trackEvent(name,params);
+        if(name==='valuation_received'&&viaBanner){
+          viaBanner=false;
+          trackEvent('banner_valuation_received');
+        }
+      }});
     }else{
     // Build a local draft if the valuation module is missing. This page has no form submission endpoint.
     const form=document.getElementById('leadForm');

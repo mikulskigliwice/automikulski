@@ -17,6 +17,10 @@ for(const [,url] of sitemap.matchAll(/<loc>(.*?)<\/loc>/g)){
   const file=path.join(root,new URL(url).pathname,'index.html');
   const html=fs.readFileSync(file,'utf8');
   let output=html;
+  if(file===path.join(root,'index.html')){
+    const css=run('--minify','--charset=utf8','assets/welcome.css').trim();
+    output=output.replace(/<link rel="stylesheet" href="\/assets\/welcome.css[^"]*">|<style id="welcome-css">[\s\S]*?<\/style>/,()=>'<style id="welcome-css">'+css+'</style>');
+  }
   for(const {name,compressed,href} of refs){
     let replaced=0;
     output=output.replace(/"\/assets\/([\w.-]+)(?:\?[^"]*)?"/g,(match,asset)=>{

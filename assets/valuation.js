@@ -93,7 +93,27 @@
     let pending=false,accepted=false,lastPreparedDraft='';
     const value=id=>get(id)?.value.trim()||'';
     const collect=()=>({contact:value('contactName'),phone:value('phone'),city:value('city'),brand:value('brand'),model:value('car'),year:value('yearOfCar'),state:value('carState'),service:value('serviceRequest')||'skup',condition:value('condition'),source:value('lead-source')});
-    const files=()=>Array.from(photos?.files||[]);
+    let processed=null,revision=0,preparing=false;
+    const files=()=>processed??Array.from(photos?.files||[]);
+    async function shrink(file){
+      if(!imageTypes.has(file.type)||file.size<=1024*1024||file.size>25*1024*1024)return file;
+      let img;
+      try{
+        img=await createImageBitmap(file);
+        const scale=Math.min(1,1920/Math.max(img.width,img.height));
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(img.width*scale));
+        canvas.height=Math.max(1,Math.round(img.height*scale));
+        const ctx=canvas.getContext('2d');
+        ctx.fillStyle='white';
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.84));
+        if(blob&&blob.size>0&&blob.size<file.size)return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+      }catch{ /* Validate the original if decoding fails. */ }
+      finally{img?.close();}
+      return file;
+    }
     get('phone').addEventListener('input',()=>get('phone').setCustomValidity(validPhone(value('phone'))?'':'Podaj poprawny numer telefonu.'));
     get('photo-fields').hidden=!(live||photoPreview);
     get('valuation-intro').textContent=live?'Podaj podstawowe informacje i dodaj zdjęcia. Potwierdzenie zobaczysz po przyjęciu zgłoszenia.':'Wypełnij cztery pola z gwiazdką. Sprawdź treść i wyślij ją w aplikacji SMS lub w poczcie.';
@@ -112,12 +132,27 @@
     }
     form.addEventListener('input',onFieldChange);
     form.addEventListener('change',onFieldChange);
-    photos?.addEventListener('change',()=>{
+    photos?.addEventListener('change',async ()=>{
+      const ticket=++revision,raw=Array.from(photos.files||[]);
+      processed=null;
+      preparing=live&&raw.length<=limits.files&&raw.some(f=>f.size>1024*1024);
+      if(preparing){
+        submit.disabled=true;
+        get('photo-list').textContent='Przygotowujemy zdjęcia na Twoim urządzeniu…';
+        const result=[];
+        for(const file of raw){
+          result.push(await shrink(file));
+          if(ticket!==revision)return;
+        }
+        processed=result;
+      }
+      preparing=false;
+      submit.disabled=pending;
       const error=validateFiles(files());photos.setCustomValidity(error);
       get('photo-list').textContent=error||files().map(f=>f.name+' ('+Math.ceil(f.size/1024)+' KB)').join(' · ');
     });
     form.addEventListener('submit',async event=>{
-      event.preventDefault();if(pending||accepted)return;
+      event.preventDefault();if(pending||accepted||preparing)return;
       if(value('website')){status.textContent='Nie można przygotować tego zgłoszenia. Zadzwoń: 517 936 676.';return;}
       const data=collect(),selected=files(),error=payloadError(data,selected);
       if(error){status.textContent=error.message;const field=get(error.field);if(field){if(['yearOfCar','contactName','condition'].includes(error.field))get('vehicle-extra').open=true;field.setAttribute('aria-invalid','true');field.focus();}return;}
