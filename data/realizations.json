@@ -1,4 +1,30 @@
 {
   "version": 1,
-  "items": []
+  "items": [
+    {
+      "id": "vw-up-2012",
+      "brand": "Volkswagen",
+      "model": "up!",
+      "year": 2012,
+      "engine": "1.0 benzyna",
+      "city": "Katowice",
+      "service": "skup",
+      "condition": "po kolizji",
+      "description": "W Katowicach odkupiliśmy tego białego Volkswagena na umowę kupna-sprzedaży. Po lekkiej kolizji miał uszkodzenia z przodu i z tyłu.",
+      "teaser": "Ten Volkswagen miał uszkodzony przód i tył. Zobacz, jak sfotografować takie auto do wyceny.",
+      "tipTitle": "Jakie zdjęcia wysłać do wyceny?",
+      "tip": "Tu widać przód i lewy bok auta. Drugie zdjęcie zrób z przeciwnego narożnika, żeby pokazać tył i prawy bok. Dodaj zbliżenia uszkodzeń i napisz, czy samochód odpala i czy można go przetoczyć.",
+      "photos": [
+        {
+          "src": "/assets/realizations/volkswagen-up-katowice-2012.jpg",
+          "webp": "/assets/realizations/volkswagen-up-katowice-2012.webp",
+          "alt": "Biały Volkswagen up! z 2012 roku widziany z przodu i od strony kierowcy",
+          "width": 2048,
+          "height": 904
+        }
+      ],
+      "approvedForPublication": true,
+      "platesAndPersonalDataChecked": true
+    }
+  ]
 }

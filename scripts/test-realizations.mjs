@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {validateRealizations,renderRealizations} from './render-realizations.mjs';
+import {buildRealizations,validateRealizations,renderRealizations} from './render-realizations.mjs';
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'automikulski-realizations-'));
 fs.mkdirSync(path.join(root,'assets/realizations'),{recursive:true});
 fs.writeFileSync(path.join(root,'assets/realizations/test.png'),Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6qxQAAAAASUVORK5CYII=','base64'));
@@ -13,4 +13,42 @@ const markup=renderRealizations([item],'Gliwice');assert(markup.includes('&lt;te
 for(const changed of [{...item,approvedForPublication:false},{...item,platesAndPersonalDataChecked:false},{...item,photos:[]},{...item,photos:[{src:'https://example.com/photo.jpg',alt:'test'}]},{...item,photos:[{src:'/assets/realizations/missing.jpg',alt:'test'}]},{...item,photos:[{src:'/assets/realizations/../test.png',alt:'test'}]}])assert.throws(()=>validateRealizations({version:1,items:[changed]},root));
 assert.throws(()=>validateRealizations({version:1,items:[item,item]},root));
 assert.throws(()=>validateRealizations({version:1,items:[{...item,service:'transport'}]},root));
-console.log('Passed: empty gallery stays absent, city filtering, escaped content, required approvals, local image checks and duplicate rejection. Fixtures exist only in a temporary directory.');
+
+const sample={...item,engine:'1.0',teaser:'Short teaser',tipTitle:'Photo tip',tip:'Show both sides',year:2012};
+const many=Array.from({length:8},(_,id)=>({...sample,id:'example-'+id}));
+const routes=new Map([['Gliwice','/local/']]);
+const preview=renderRealizations(many,'',routes,'featured');
+assert(preview.includes('href="/local/#realizacja-example-0"'));
+assert(preview.includes('Short teaser')&&!preview.includes('Show both sides'));
+const archive=renderRealizations(many,'Gliwice',routes,'older');
+assert(!archive.includes('id="realizacja-example-0"')&&archive.includes('id="realizacja-example-7"'));
+assert(archive.includes('Show both sides')&&archive.includes('data-valuation-service="skup"'));
+assert(!renderRealizations(many,'',routes,'older').includes('example-6'));
+assert(renderRealizations([sample],'',new Map(),'featured').includes('href="#wycena"'));
+assert(renderRealizations([{...sample,service:'demontaz'}],'Gliwice').includes('data-valuation-service="demontaz"'));
+for(const change of [{tip:''},{tipTitle:null},{engine:'x'.repeat(71)},{photos:[{...item.photos[0],webp:'/assets/realizations/missing.webp'}]},{photos:[{...item.photos[0],width:20,height:-3}]}]){
+  assert.throws(()=>validateRealizations({version:1,items:[{...sample,...change}]},root));
+}
+// Build twice, then remove the single entry. No orphaned markup or styles.
+for(const dir of ['data','local'])fs.mkdirSync(path.join(root,dir));
+fs.writeFileSync(path.join(root,'assets/realizations.css'),'.realizations{}');
+fs.writeFileSync(path.join(root,'sitemap.xml'),'<loc>https://example.test/</loc><loc>https://example.test/local/</loc>');
+const src='<head></head><body data-page-type="home"><!-- featured-realization:start --><!-- featured-realization:end --><!-- realizations:start --><!-- realizations:end --></body>';
+const index=path.join(root,'index.html');
+fs.writeFileSync(index,src);
+fs.writeFileSync(path.join(root,'local/index.html'),src.replace('type="home"','type="city" data-page-city="Gliwice"'));
+const save=items=>fs.writeFileSync(path.join(root,'data/realizations.json'),JSON.stringify({version:1,items}));
+save([sample]);
+assert.deepEqual(buildRealizations(root),{approvedItems:1,pages:2});
+const read=()=>fs.readFileSync(index,'utf8');
+const first=read();
+assert.equal((first.match(/<article /g)||[]).length,1);
+assert(first.includes('href="/local/#realizacja-test-fixture"'));
+assert(fs.readFileSync(path.join(root,'local/index.html'),'utf8').includes('id="realizacja-test-fixture"'));
+buildRealizations(root);
+assert.equal(read(),first);
+save([]);
+buildRealizations(root);
+assert.equal(read(),src);
+fs.rmSync(root,{recursive:true,force:true});
+console.log('Passed: approval, privacy, local images, escapes, service, city filters, home teaser, persistent anchors, removal and repeatable rendering.');

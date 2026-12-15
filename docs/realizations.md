@@ -1,6 +1,6 @@
 # Dodawanie prawdziwych realizacji
 
-Mechanizm jest przygotowany; `data/realizations.json` zawiera obecnie **0 wpisów**. Sekcja nie pojawia się przy pustych danych. Nie dopisano demonstracyjnych samochodów do danych strony. Dotychczasowe trzy grafiki oferty są oznaczone jako ilustracje i nie są realizacjami.
+Dane rzeczywistych zakupów i odbiorów są w `data/realizations.json`. Przy pustej liście nie widać sekcji ani linków do galerii. Trzy ilustracje oferty pozostają odrębnymi materiałami.
 
 Właściciel może przekazać zdjęcia wraz z marką, modelem, miastem, rodzajem usługi i krótkim opisem odbioru. Nie musi samodzielnie edytować JSON. Na podstawie zatwierdzonych materiałów można przygotować kolejny przegląd na gałęzi roboczej.
 
@@ -12,10 +12,13 @@ Właściciel może przekazać zdjęcia wraz z marką, modelem, miastem, rodzajem
 | `brand`, `model` | Rzeczywiste dane samochodu. |
 | `year` | Opcjonalna liczba całkowita; nie zgadywać rocznika. |
 | `city` | Rzeczywista miejscowość; dla wyświetlenia lokalnego dokładnie taka sama nazwa jak w `data-page-city` danej strony. |
-| `condition` | Krótki, potwierdzony stan auta. |
+| `condition` | Potwierdzony stan dopasowany do nagłówka, np. „po kolizji”. |
+| `engine` | Opcjonalna wersja silnikowa. |
+| `teaser` | Krótka zapowiedź na główną. Link prowadzi do opisu w mieście, jeśli istnieje pasująca podstrona. |
+| `tipTitle`, `tip` | Opcjonalne pytanie i praktyczna wskazówka związana z konkretnym przypadkiem. Wypełnij oba pola lub je pomiń. |
 | `description` | Rzeczywisty przebieg odbioru, bez adresu klienta, numerów dokumentów i danych osobowych. |
 | `service` | `skup` albo `demontaz`, zgodnie z wykonaną usługą. Osobny transport nie jest oferowaną usługą. `demontaz` jest opisany jako organizacja przekazania do stacji. |
-| `photos` | Od 1 do 5 obiektów `src`, `alt`. Lokalne JPG/JPEG/PNG/WebP w `/assets/realizations/`. |
+| `photos` | Od 1 do 5 obiektów `src`, `alt`. Lokalne JPG/JPEG/PNG/WebP w `/assets/realizations/`. Wpisz wymiary oryginalnego pliku publicznego w `width` i `height`. Pole `webp` może wskazywać lżejszą kopię. |
 | `approvedForPublication` | `true` dopiero po potwierdzeniu autentyczności i praw do publikacji. |
 | `platesAndPersonalDataChecked` | `true` dopiero po rzeczywistym sprawdzeniu tablic, dokumentów, osób, oznaczeń i metadanych plików. Samo pole nie wykonuje anonimizacji. |
 
@@ -35,13 +38,13 @@ node scripts/test-realizations.mjs
 git diff --check
 ```
 
-5. Sprawdzić obrazy, kadrowanie, opisy, kolejność i przewijanie galerii w podglądzie desktopowym oraz na telefonie. Przed pierwszym wpisem potrzebny jest taki test na prawdziwych materiałach.
+5. Sprawdzić obrazy, kadrowanie, opisy, kolejność i przewijanie galerii w podglądzie desktopowym oraz na telefonie. Sprawdzić również przejście do wyceny z odpowiednią usługą oraz adres z parametrami kampanii.
 6. Przedstawić zmiany do akceptacji. Nie scalać z `main` i nie publikować bez zgody.
 
 ## Wyświetlanie
 
-Skrypt generuje statyczny HTML między znacznikami `realizations:start/end`: na stronie głównej i 13 stronach miast. Strona główna pokazuje maksymalnie 6 pierwszych wpisów, strona miasta maksymalnie 6 pasujących wpisów. Kolejność danych decyduje o kolejności kart; nowe materiały należy umieszczać świadomie.
+Najświeższe zgłoszenia dopisuj na początku listy. Strona główna pokazuje do sześciu kart. Strona miasta zachowuje wszystkie lokalne wpisy, aby linki z wcześniejszych postów nadal działały. Jeśli w szablonie jest para znaczników `featured-realization:start/end`, pierwszy wpis pojawia się osobno. Pozostałe trafiają do sekcji `realizations:start/end`. Podstrony bez wyróżnienia pokazują wszystkie swoje karty w galerii.
 
-Układ ma dwie kolumny na dużym ekranie i jedną na wąskim. Zdjęcia w karcie można przewijać poziomo. Zarezerwowany jest obszar obrazów o proporcjach 3:2; przed publikacją sprawdzić kadrowanie. Nie powstają nowe podstrony samochodów, brak pustych linków i osobnej mapy galerii.
+Link z wizytówki prowadzi do kotwicy `#realizacja-<id>` na stronie miasta. Nie zmieniaj identyfikatora po publikacji. Parametry UTM umieść przed kotwicą. Do mapy witryny wpisuj wyłącznie adresy kanoniczne i aktualizuj `lastmod` tylko na zmienionych stronach.
 
-Testy używają wyłącznie izolowanych plików technicznych w katalogu tymczasowym: pusty zbiór, filtrowanie miasta, escapowanie HTML, wymagane zatwierdzenia, błędne ścieżki, brak obrazu i duplikat ID. Żaden test nie dodaje fikcyjnego odbioru do strony.
+Przed dodaniem wpisu w Google upewnij się, że strona, kotwica i publiczny JPG już działają. Zachowaj potwierdzenie treści, zdjęcia oraz miejsca zakupu. Post powstaje osobno od wdrożenia strony.
