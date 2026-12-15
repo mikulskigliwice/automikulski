@@ -108,7 +108,7 @@
         get('message-preview').hidden=true;message.value='';
         status.textContent='Dane samochodu zostały zmienione. Przygotuj wiadomość ponownie, aby zawierała aktualne informacje.';
       }
-      if(accepted){accepted=false;submit.disabled=false;submit.textContent=live?'Wyślij zgłoszenie':'Przygotuj SMS lub e-mail';}
+      if(accepted){status.textContent='';accepted=false;submit.disabled=false;submit.textContent=live?'Wyślij zgłoszenie':'Przygotuj SMS lub e-mail';}
     }
     form.addEventListener('input',onFieldChange);
     form.addEventListener('change',onFieldChange);
@@ -128,6 +128,8 @@
         if(message.value!==lastPreparedDraft){trackEvent('valuation_draft');lastPreparedDraft=message.value;}
         get('message-preview').focus();return;
       }
+      const locked=Array.from(form.querySelectorAll('input:enabled,select:enabled,textarea:enabled'));
+      for(const field of locked)field.disabled=true;
       pending=true;submit.disabled=true;submit.textContent='Wysyłanie…';status.textContent='Przesyłamy zgłoszenie. Poczekaj na potwierdzenie.';form.setAttribute('aria-busy','true');
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),config.provider==='googleAppsScript'?65000:20000);
       try{
@@ -136,7 +138,7 @@
         trackEvent('valuation_received');
       }catch(error){
         status.textContent=error.name==='AbortError'?'Nie udało się potwierdzić przyjęcia. Zachowaliśmy dane w formularzu — zadzwoń lub spróbuj później.':error.message;
-      }finally{clearTimeout(timer);pending=false;form.setAttribute('aria-busy','false');if(!accepted){submit.disabled=false;submit.textContent='Wyślij zgłoszenie';}}
+      }finally{for(const field of locked)field.disabled=false;clearTimeout(timer);pending=false;form.setAttribute('aria-busy','false');if(!accepted){submit.disabled=false;submit.textContent='Wyślij zgłoszenie';}}
     });
     get('copy-message').addEventListener('click',async()=>{
       try{await global.navigator.clipboard.writeText(message.value);status.textContent='Skopiowano. Wklej tekst do e-maila lub SMS-a i wyślij wiadomość.';}
