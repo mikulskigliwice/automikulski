@@ -18,6 +18,7 @@
     if (location.hash || scrollY > 8 || document.activeElement !== document.body ||
         document.querySelector('.menu-button[aria-expanded="true"]')?.offsetWidth || innerHeight < 450) return dismiss();
     banner.hidden = false;
+    document.dispatchEvent(new CustomEvent('am:banner-view'));
     try { sessionStorage.setItem(key, '1'); } catch {}
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     clock = banner.querySelector('#clock').animate(
