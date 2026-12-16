@@ -220,3 +220,21 @@ footer .offer-links{color:white;border-top:1px solid #ffffff36;margin-top:24px;p
 .wa-quote{display:inline-flex;align-items:center;gap:9px;min-height:44px;background:#15624f;color:#fff;line-height:1.32;padding:10px 15px;max-width:100%;margin-top:16px;border-radius:8px;font-size:14px;font-weight:700}
 .wa-quote svg{flex-shrink:0}.wa-quote:hover,.wa-quote:focus-visible{background:#10493d}
 @media(max-width:480px){.wa-quote{display:flex;width:100%;justify-content:center;text-align:center;padding:11px 8px;gap:6px;font-size:13px}}
+
+/* Consent stays reachable above the phone bar. */
+@media screen {
+  body > #analytics-choice:not([hidden]) {
+    position:fixed; z-index:65; bottom:18px; left:50%; transform:translateX(-50%);
+    width:min(820px,calc(100% - 24px)); margin:0; max-height:48dvh;
+    overflow:auto; box-shadow:0 6px 32px #14283330; text-align:left;
+  }
+  #analytics-choice .cookie-actions .btn { flex:1; white-space:nowrap; border:1px solid #264251; background:#fff; color:#142833 }
+  #analytics-choice .cookie-actions .btn:is(:hover,:focus-visible) { background:#142833; color:white }
+  body:has(#analytics-choice:not([hidden])) #offer { display:none!important }
+  @media(max-width:760px) {
+    body > #analytics-choice:not([hidden]) { bottom:calc(78px + env(safe-area-inset-bottom)); gap:9px; padding:12px }
+    #analytics-choice .cookie-actions { width:100%; flex-direction:row }
+    #analytics-choice .cookie-actions .btn { padding:8px 4px; font-size:13px }
+  }
+  @media(max-height:480px) { body > #analytics-choice:not([hidden]) { max-height:40dvh } }
+}
