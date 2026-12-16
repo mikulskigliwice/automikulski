@@ -138,18 +138,25 @@
       trackEvent(eventName,{link_location:location,transport_type:'beacon'});
     });
     try{consent=localStorage.getItem(consentKey);}catch{}
-    function enableAnalytics(){
-      // Private previews and local tests must not pollute production statistics.
-      if(!['automikulski.pl','www.automikulski.pl'].includes(location.hostname))return;
-      window['ga-disable-'+gaId]=false;
-      if(gaLoaded){window.gtag('consent','update',{analytics_storage:'granted'});return;}
-      gaLoaded=true;window.dataLayer=window.dataLayer||[];
+    // Set all four Consent Mode v2 signals locally before loading the tag.
+    const production=['automikulski.pl','www.automikulski.pl'].includes(location.hostname);
+    if(production){
+      window.dataLayer=window.dataLayer||[];
       window.gtag=function(){window.dataLayer.push(arguments);};
-      window.gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+      window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+      window.gtag('set','ads_data_redaction',true);
+    }
+    function enableAnalytics(){
+      if(!production)return;
+      window['ga-disable-'+gaId]=false;
+      window.gtag('consent','update',{analytics_storage:'granted'});
+      if(gaLoaded)return;
+      gaLoaded=true;
       window.gtag('js',new Date());
-      window.gtag('config',gaId,{allow_google_signals:false,allow_ad_personalization_signals:false});
+      window.gtag('config',gaId,{page_location:location.origin+location.pathname,allow_google_signals:false,allow_ad_personalization_signals:false});
       const script=document.createElement('script');script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+gaId;document.head.appendChild(script);
     }
+    if(document.body.append)document.body.append(choice);
     privacy.hidden=false;
     if(consent==='granted')enableAnalytics();else if(consent!=='denied')choice.hidden=false;
     privacy.addEventListener('click',()=>{choice.hidden=false;document.getElementById('analytics-reject').focus();});
