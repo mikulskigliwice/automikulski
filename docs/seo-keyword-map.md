@@ -13,6 +13,8 @@ Nie tworzono nowych URL dla odmian „aut/samochodów”, usterek ani dzielnic. 
 | skup aut uszkodzonych Gliwice | Sprzedaż mimo usterki | `/skup-aut-uszkodzonych-gliwice/` | Wysoki | Brak danych | Z główną, jeżeli obie celują w identyczny problem | Dodano 3 konkretne sytuacje i pytania; ogólny zakup pozostaje na głównej. |
 | skup aut powypadkowych Gliwice; sprzedaż auta po wypadku | Wycena po kolizji | `/skup-aut-powypadkowych-gliwice/` | Najwyższy | Brak danych | Z uszkodzonych — rozdzielono intencje: powypadkowe = po zdarzeniu drogowym, uszkodzone = awarie mechaniczne i stan | Dedykowana podstrona dodana 24.12.2026 na polecenie właściciela (luka wobec konkurencji na tę frazę): opis usługi, uszkodzenia, proces, laweta, FAQ, Service schema, realizacja VW up! po kolizji. Strona uszkodzonych zachowuje intencję mechaniczną. |
 | skup aut za gotówkę Gliwice; gotówka za samochód | Szybka sprzedaż z rozliczeniem przy odbiorze | `/skup-aut-za-gotowke-gliwice/` | Najwyższy | Brak danych | Z główną — główna opisuje całość oferty, ta strona tylko sposób i przebieg rozliczenia | Dedykowana podstrona dodana 24.12.2026: wycena, dokumenty, procedura, forma rozliczenia (gotówka lub przelew) ustalana przed transakcją — bez obietnicy gotówki bezwarunkowo od ręki. |
+| skup aut Gliwice cennik; skup aut Gliwice ceny; ile płacą za złomowanie auta | Poznanie ceny przed kontaktem | `/cennik-skupu-aut/` | Najwyższy | Klaster cenowy: 700+ wyświetleń wizytówki Google (VII–XII 2026); „ile płacą za złomowanie auta” 390 wysz./mies. w PL (DataForSEO) | Z główną i poradnikiem o cenie — ta strona odpowiada „ile i od czego zależy”, poradnik „co wpływa” | Dedykowana podstrona dodana 24.12.2026. ZERO kwot: wyłącznie czynniki ceny, procedura wyceny krok po kroku i FAQ bez stawek, przedziałów i przykładów wycen. |
+| skup aut Gliwice opinie | Sprawdzenie wiarygodności przed sprzedażą | `/opinie/` | Wysoki | Klaster „opinie”: ok. 270 wyświetleń wizytówki (VII–XII 2026); ocena 4,9/5, 320 opinii w Google (24.12.2026) | Z wizytówką Google — strona zbiera i linkuje opinie, nie dubluje ich treści | Dedykowana podstrona dodana 24.12.2026: ocena zbiorcza z datą, przyciski do opinii Google, bez aggregateRating w schema i bez cytowania niezweryfikowanych opinii. |
 | skup aut niesprawnych Gliwice; skup aut nieodpalających Gliwice | Sprzedaż auta, które nie jeździ | `/skup-aut-uszkodzonych-gliwice/` | Wysoki | Brak danych | Z poradnikiem odbioru — rozdzielić zakup i instrukcję | Opis objawów i warunków odbioru, link do poradnika transportowego. |
 | skup auta z uszkodzonym silnikiem; uszkodzona skrzynia | Wycena awarii mechanicznej | `/skup-aut-uszkodzonych-gliwice/` | Wysoki | Brak danych | Nie tworzyć wielu stron dla każdej części | Oddzielny blok awarii i pytanie o brak diagnozy. Zakup zależy od konkretnego auta. |
 | skup aut Zabrze; skup samochodów Zabrze | Zakup z odbiorem w Zabrzu | `/skup-aut-zabrze/` | Wysoki | Brak danych | Z osobną przyszłą stroną demontażu Zabrze | Zachowany opis i 6 obszarów; indywidualne FAQ i sekcja o organizacji przekazania do stacji. |
@@ -46,3 +48,18 @@ Najpierw prawdziwe realizacje i dokładna procedura firmy na istniejących adres
 Ryzyko kanibalizacji w tabeli jest oceną struktury i intencji. Bez zapytań/stron z Search Console nie stwierdzono faktycznej kanibalizacji, spadków ani wzrostów pozycji. Po późniejszym udostępnieniu danych należy sprawdzić, które adresy Google pokazuje na grupy fraz i czy ruch prowadzi do kontaktu.
 
 Podstawa kierunku: [zasady spamu Google](https://developers.google.com/search/docs/essentials/spam-policies) i [przydatne treści](https://developers.google.com/search/docs/fundamentals/creating-helpful-content). Nie użyto ukrytego tekstu, masowych stron lokalnych, fałszywych oddziałów ani dopisywania fraz kosztem czytelności.
+
+## Finalne TOP 10 fraz (24.12.2026)
+
+Ustalone na podstawie realnych zapytań z wizytówki Google (VII–XII 2026), wolumenów DataForSEO (PL) i pozycji ASPS:
+
+1. skup aut gliwice
+2. skup aut gliwice cennik
+3. skup samochodów gliwice
+4. złomowanie aut gliwice
+5. auto złom gliwice
+6. skup aut gliwice opinie
+7. skup aut
+8. skup aut uszkodzonych gliwice
+9. skup aut powypadkowych gliwice
+10. skup aut za gotówkę gliwice
