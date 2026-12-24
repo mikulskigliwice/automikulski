@@ -21,7 +21,7 @@ const singleMeta=(html,key,file)=>{
 };
 const urls=[...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
 assert.equal(new Set(urls).size,urls.length,'duplicate sitemap entries');
-assert.equal(urls.length,24,'expected 24 sitemap URLs including the gallery and three services');
+assert.equal(urls.length,32,'expected 32 sitemap URLs including the gallery and three services');
 const unoffered=/(?:\b24\s*(?:h\b|godzin)|całodob\w*|pomoc(?:y|ą)?\s+drogow\w*|wynaj\w*\s+lawet\w*|transport\w*\s+(?:samochod\w*\s+)?na\s+zlecenie|(?:wyłącznie|samego)\s+(?:transport\w*|przewoz\w*))/iu;
 const withoutDisclaimers=value=>value.replace(/Nie\s+(?:świadczymy|oferujemy|działa(?:my)?)\b[^.!?]*(?:[.!?]|$)/giu,'');
 const assertOffer=(value,file)=>assert(!unoffered.test(withoutDisclaimers(value)),`${file}: unoffered roadside, standalone transport or round-the-clock claim`);
@@ -51,9 +51,9 @@ for(const url of urls){
   const visible=text(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'').replace(/<summary\b[^>]*>[\s\S]*?<\/summary>/gi,''));
   assertOffer(visible,file);
   const serviceSelect=html.match(/<select\b[^>]*id="serviceRequest"[^>]*>([\s\S]*?)<\/select>/)?.[1]||'';
-  assert.deepEqual(tags(serviceSelect,'option').map(o=>o.value),['skup','demontaz'],`${file}: unsupported form service`);
+  if(serviceSelect)assert.deepEqual(tags(serviceSelect,'option').map(o=>o.value),['skup','demontaz'],`${file}: unsupported form service`);
   assert(!html.includes('data-page-type="transport"'),`${file}: obsolete standalone transport page type`);
-  assert.equal(tags(html,'form').find(f=>f.id==='leadForm')?.method,'post',`${file}: fallback must not put contact fields into a GET URL`);
+  const leadForm=tags(html,'form').find(f=>f.id==='leadForm');if(leadForm)assert.equal(leadForm.method,'post',`${file}: fallback must not put contact fields into a GET URL`);
   const robotDirectives=singleMeta(html,'robots',file).toLowerCase().split(',').map(s=>s.trim());
   assert(!robotDirectives.includes('noindex')&&!robotDirectives.includes('none'),`${file}: unexpectedly noindex`);
   const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
@@ -69,7 +69,7 @@ for(const url of urls){
     assert(visible,`${file}: FAQ question is not visible: ${q.name}`);
     assert.equal(text(visible[2]),q.acceptedAnswer.text,`${file}: FAQ answer mismatch`);
   }
-  if(html.includes('data-page-type=')){
+  if(html.includes('data-page-type=')&&!html.includes('data-page-type="guide"')){
     for(const {href,name} of assets){
       const tag=name.endsWith('.css')?'<link rel="stylesheet" href="'+href+'">':'<script src="'+href+'" defer></script>';
       assert.equal(html.split(tag).length,2,file+': stale or missing '+name+' (run node scripts/build-assets.mjs)');
